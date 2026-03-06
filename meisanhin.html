@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>マイケル社会道場〜特産品 ３ヒント編〜</title>
+    <style>
+        :root { --primary: #4CAF50; --secondary: #2196F3; --error: #F44336; --dojo-black: #1A1A1A; }
+        body { font-family: 'Hiragino Kaku Gothic ProN', sans-serif; background-color: #f8f8f8; margin: 0; display: flex; flex-direction: column; align-items: center; user-select: none; }
+        .dojo-title { font-family: 'Kanteiryu', 'HG勘亭流', 'Yu Mincho', serif; font-weight: 900; color: var(--dojo-black); font-size: 56px; margin: 10px 0; text-align: center; line-height: 1.1; letter-spacing: -4px; transform: scaleY(1.1); padding: 10px; }
+        .sub-title { font-family: sans-serif; font-size: 22px; font-weight: bold; color: #333; letter-spacing: 1px; display: block; margin-top: 5px; transform: scaleY(0.9); }
+        #game-container { position: relative; width: 95%; max-width: 700px; background: white; margin-top: 5px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); padding: 50px 20px 20px 20px; text-align: center; display: none; }
+        .home-back-btn { position: absolute; top: 15px; left: 15px; background: #eee; color: #666; border: none; padding: 5px 12px; font-size: 14px; border-radius: 5px; cursor: pointer; }
+        #header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding: 0 10px; }
+        #timer { font-size: 28px; font-weight: bold; color: var(--error); background: #FFEBEE; padding: 4px 15px; border-radius: 50px; }
+        #stats { font-size: 16px; font-weight: bold; color: #555; }
+        #question-display { display: flex; flex-direction: column; justify-content: center; align-items: center; background: #FFF9C4; border: 2px solid #FBC02D; border-radius: 15px; padding: 20px; margin: 15px 0; min-height: 120px; }
+        
+        /* ３つのヒントが見やすいように文字サイズや行間を調整 */
+        #question-text { font-size: 32px; font-weight: 900; color: #333; line-height: 1.5; padding: 0 10px; }
+        
+        #question-type { font-size: 16px; color: #d32f2f; font-weight: bold; margin-bottom: 10px; border: 1px solid #d32f2f; padding: 2px 10px; border-radius: 20px; background: white;}
+        #choices-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; }
+        .choice-btn { background-color: var(--secondary); color: white; border: none; padding: 15px; font-size: 22px; font-weight: bold; border-radius: 10px; cursor: pointer; box-shadow: 0 4px #1976D2; transition: transform 0.1s; }
+        .choice-btn:active { transform: translateY(4px); box-shadow: none; }
+        .choice-btn.wrong { background-color: #BDBDBD; box-shadow: 0 4px #9E9E9E; }
+        #start-screen, #result-screen { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: white; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; }
+        .course-btns { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-top: 30px; }
+        .big-btn { padding: 20px 40px; font-size: 24px; font-weight: bold; background: var(--primary); color: white; border: none; border-radius: 50px; box-shadow: 0 6px #388E3C; cursor: pointer; }
+        #result-screen { display: none; padding: 20px; text-align: center; overflow-y: auto; }
+        .comment-box { background: #f0f7ff; padding: 20px; border-radius: 15px; margin: 20px 0; font-size: 20px; line-height: 1.6; color: #1a3a5a; border: 1px solid #d0e0f0; max-width: 550px; display: inline-block; text-align: left;}
+    </style>
+</head>
+<body>
+    <div id="start-screen">
+        <h1 class="dojo-title">マイケル社会道場<br><span class="sub-title" id="app-subtitle">〜特産品 ３ヒント編〜</span></h1>
+        <p style="font-size: 20px; color: #666;">コースをえらんで修行開始！</p>
+        <div class="course-btns">
+            <button class="big-btn" onclick="startGame(1)">1分コース</button>
+            <button class="big-btn" onclick="startGame(3)">3分コース</button>
+            <button class="big-btn" onclick="startGame(5)">5分コース</button>
+            <button class="big-btn" onclick="startGame(10)">10分コース</button>
+        </div>
+    </div>
+    <div id="game-container">
+        <button class="home-back-btn" onclick="if(confirm('修行を中断して戻りますか？')) location.reload();">× やめる</button>
+        <div id="header">
+            <div id="stats">正解: <span id="correct-count">0</span> | ミス: <span id="incorrect-count">0</span></div>
+            <div id="timer">--:--</div>
+        </div>
+        <div id="question-display">
+            <div id="question-type">これらが有名なのは何県？</div>
+            <div id="question-text">READY?</div>
+        </div>
+        <div id="choices-grid"></div>
+        <div id="feedback" style="margin-top: 10px; height: 30px; font-size: 20px; font-weight: bold;"></div>
+    </div>
+    <div id="result-screen">
+        <div style="font-size: 20px; color: #666; font-weight: bold;" id="display-course">--分コース</div>
+        <div style="font-size: 48px; color: var(--dojo-black); font-weight: 900;">修行終了！</div>
+        <div id="result-date" style="font-size: 18px; color: #888; margin-top: 5px; font-weight: bold;"></div>
+        <div id="final-stats" style="font-size: 26px; font-weight: bold; margin: 15px 0;"></div>
+        <div class="comment-box" id="result-comment"></div><br>
+        <button class="big-btn" style="background: var(--secondary); box-shadow: 0 6px #1565C0;" onclick="location.reload()">もう一度 修行する</button>
+    </div>
+
+    <script>
+        let timeLeft = 0, initialTime = 0, score = 0, mistakes = 0;
+        let currentQ = null, gameActive = false, timerId = null, audioCtx = null, deck = [];
+
+        function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+        function playTone(freq, type, duration, vol=0.1) {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+            osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + duration);
+        }
+        function playClappers() {
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            [0, 0.6].forEach(time => {
+                let osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+                osc.type = 'square'; osc.frequency.setValueAtTime(1200, now + time);
+                osc.frequency.exponentialRampToValueAtTime(800, now + time + 0.05);
+                gain.gain.setValueAtTime(0, now + time); gain.gain.linearRampToValueAtTime(0.3, now + time + 0.01);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + time + 0.1);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(now + time); osc.stop(now + time + 0.15);
+            });
+        }
+
+        // 🍣 47都道府県の「特産品３ヒント」データ（完璧なダミー5択付き）
+        const questionBank = [
+            { type: "これらが有名なのは何県？", q: "じゃがいも、メロン、カニ", a: "北海道", decoys: ["青森県", "秋田県", "岩手県", "宮城県", "茨城県"] },
+            { type: "これらが有名なのは何県？", q: "りんご、にんにく、まぐろ", a: "青森県", decoys: ["長野県", "山形県", "秋田県", "岩手県", "北海道"] },
+            { type: "これらが有名なのは何県？", q: "わかめ、さんま、南部鉄器", a: "岩手県", decoys: ["宮城県", "青森県", "秋田県", "山形県", "福島県"] },
+            { type: "これらが有名なのは何県？", q: "かまぼこ、牛タン、かき（貝）", a: "宮城県", decoys: ["広島県", "岩手県", "福島県", "山形県", "秋田県"] },
+            { type: "これらが有名なのは何県？", q: "あきたこまち(米)、きりたんぽ、比内地鶏", a: "秋田県", decoys: ["新潟県", "山形県", "青森県", "岩手県", "宮城県"] },
+            { type: "これらが有名なのは何県？", q: "さくらんぼ、ラ・フランス、米沢牛", a: "山形県", decoys: ["山梨県", "青森県", "福島県", "秋田県", "新潟県"] },
+            { type: "これらが有名なのは何県？", q: "もも、きゅうり、赤べこ", a: "福島県", decoys: ["山梨県", "山形県", "宮城県", "栃木県", "茨城県"] },
+            { type: "これらが有名なのは何県？", q: "メロン、れんこん、納豆", a: "茨城県", decoys: ["北海道", "千葉県", "栃木県", "群馬県", "埼玉県"] },
+            { type: "これらが有名なのは何県？", q: "いちご、かんぴょう、ぎょうざ", a: "栃木県", decoys: ["福岡県", "静岡県", "群馬県", "茨城県", "埼玉県"] },
+            { type: "これらが有名なのは何県？", q: "こんにゃく、キャベツ、ねぎ", a: "群馬県", decoys: ["埼玉県", "長野県", "栃木県", "茨城県", "新潟県"] },
+            { type: "これらが有名なのは何県？", q: "ねぎ、せんべい、ほうれんそう", a: "埼玉県", decoys: ["群馬県", "千葉県", "東京都", "茨城県", "栃木県"] },
+            { type: "これらが有名なのは何県？", q: "落花生(ピーナッツ)、しょうゆ、梨", a: "千葉県", decoys: ["鳥取県", "埼玉県", "茨城県", "東京都", "神奈川県"] },
+            { type: "これらが有名なのは何県？", q: "小松菜、江戸切子、のり", a: "東京都", decoys: ["埼玉県", "千葉県", "神奈川県", "京都府", "大阪府"] },
+            { type: "これらが有名なのは何県？", q: "かまぼこ、しゅうまい、まぐろ", a: "神奈川県", decoys: ["静岡県", "千葉県", "東京都", "埼玉県", "宮城県"] },
+            { type: "これらが有名なのは何県？", q: "コシヒカリ(米)、柿の種、笹だんご", a: "新潟県", decoys: ["秋田県", "富山県", "長野県", "山形県", "福井県"] },
+            { type: "これらが有名なのは何県？", q: "ホタルイカ、チューリップ、ます寿司", a: "富山県", decoys: ["石川県", "福井県", "新潟県", "長野県", "岐阜県"] },
+            { type: "これらが有名なのは何県？", q: "金箔(きんぱく)、輪島塗、ズワイガニ", a: "石川県", decoys: ["福井県", "富山県", "新潟県", "京都府", "兵庫県"] },
+            { type: "これらが有名なのは何県？", q: "越前ガニ、めがねフレーム、越前和紙", a: "福井県", decoys: ["石川県", "京都府", "富山県", "滋賀県", "鳥取県"] },
+            { type: "これらが有名なのは何県？", q: "ぶどう、もも、ほうとう", a: "山梨県", decoys: ["長野県", "岡山県", "福島県", "静岡県", "山形県"] },
+            { type: "これらが有名なのは何県？", q: "りんご、レタス、そば", a: "長野県", decoys: ["青森県", "山梨県", "群馬県", "新潟県", "岐阜県"] },
+            { type: "これらが有名なのは何県？", q: "さるぼぼ、富有柿(ふゆうがき)、飛騨牛", a: "岐阜県", decoys: ["愛知県", "三重県", "長野県", "富山県", "滋賀県"] },
+            { type: "これらが有名なのは何県？", q: "お茶、みかん、うなぎ", a: "静岡県", decoys: ["愛知県", "和歌山県", "愛媛県", "神奈川県", "山梨県"] },
+            { type: "これらが有名なのは何県？", q: "八丁味噌、ういろう、自動車", a: "愛知県", decoys: ["静岡県", "岐阜県", "三重県", "大阪府", "広島県"] },
+            { type: "これらが有名なのは何県？", q: "松阪牛、真珠(しんじゅ)、伊勢えび", a: "三重県", decoys: ["愛知県", "和歌山県", "奈良県", "滋賀県", "兵庫県"] },
+            { type: "これらが有名なのは何県？", q: "近江牛、ふなずし、信楽焼(たぬき)", a: "滋賀県", decoys: ["京都府", "三重県", "福井県", "岐阜県", "奈良県"] },
+            { type: "これらが有名なのは何県？", q: "八ツ橋、宇治抹茶、京野菜", a: "京都府", decoys: ["奈良県", "滋賀県", "大阪府", "兵庫県", "静岡県"] },
+            { type: "これらが有名なのは何県？", q: "たこ焼き、お好み焼き、水なす", a: "大阪府", decoys: ["兵庫県", "京都府", "広島県", "奈良県", "和歌山県"] },
+            { type: "これらが有名なのは何県？", q: "神戸牛、たまねぎ、黒豆", a: "兵庫県", decoys: ["大阪府", "京都府", "岡山県", "和歌山県", "徳島県"] },
+            { type: "これらが有名なのは何県？", q: "柿、そうめん、墨(すみ)", a: "奈良県", decoys: ["和歌山県", "京都府", "三重県", "大阪府", "滋賀県"] },
+            { type: "これらが有名なのは何県？", q: "みかん、梅干し、柿", a: "和歌山県", decoys: ["愛媛県", "静岡県", "奈良県", "大阪府", "三重県"] },
+            { type: "これらが有名なのは何県？", q: "二十世紀梨、らっきょう、松葉ガニ", a: "鳥取県", decoys: ["島根県", "千葉県", "岡山県", "兵庫県", "福井県"] },
+            { type: "これらが有名なのは何県？", q: "しじみ、出雲そば、和牛", a: "島根県", decoys: ["鳥取県", "山口県", "広島県", "岡山県", "長野県"] },
+            { type: "これらが有名なのは何県？", q: "マスカット、白桃(はくとう)、きびだんご", a: "岡山県", decoys: ["山梨県", "広島県", "鳥取県", "香川県", "兵庫県"] },
+            { type: "これらが有名なのは何県？", q: "かき(貝)、レモン、もみじまんじゅう", a: "広島県", decoys: ["宮城県", "岡山県", "山口県", "愛媛県", "香川県"] },
+            { type: "これらが有名なのは何県？", q: "ふぐ、夏みかん、かまぼこ", a: "山口県", decoys: ["福岡県", "広島県", "島根県", "大分県", "愛媛県"] },
+            { type: "これらが有名なのは何県？", q: "すだち、なると金時(いも)、阿波尾鶏", a: "徳島県", decoys: ["香川県", "高知県", "愛媛県", "和歌山県", "鹿児島県"] },
+            { type: "これらが有名なのは何県？", q: "うどん、オリーブ、骨付鳥", a: "香川県", decoys: ["徳島県", "愛媛県", "高知県", "岡山県", "大阪府"] },
+            { type: "これらが有名なのは何県？", q: "みかん、真珠(しんじゅ)、タオル", a: "愛媛県", decoys: ["和歌山県", "静岡県", "香川県", "高知県", "三重県"] },
+            { type: "これらが有名なのは何県？", q: "かつお、ゆず、なす", a: "高知県", decoys: ["愛媛県", "徳島県", "香川県", "静岡県", "宮崎県"] },
+            { type: "これらが有名なのは何県？", q: "明太子、あまおう(いちご)、ラーメン", a: "福岡県", decoys: ["栃木県", "佐賀県", "大分県", "熊本県", "山口県"] },
+            { type: "これらが有名なのは何県？", q: "有田焼、のり、佐賀牛", a: "佐賀県", decoys: ["長崎県", "福岡県", "熊本県", "大分県", "宮崎県"] },
+            { type: "これらが有名なのは何県？", q: "カステラ、ちゃんぽん、びわ", a: "長崎県", decoys: ["佐賀県", "福岡県", "熊本県", "大分県", "沖縄県"] },
+            { type: "これらが有名なのは何県？", q: "すいか、トマト、いぐさ(畳)", a: "熊本県", decoys: ["鹿児島県", "宮崎県", "大分県", "福岡県", "長崎県"] },
+            { type: "これらが有名なのは何県？", q: "かぼす、しいたけ、とり天", a: "大分県", decoys: ["宮崎県", "熊本県", "福岡県", "佐賀県", "山口県"] },
+            { type: "これらが有名なのは何県？", q: "マンゴー、ピーマン、地鶏(じどり)", a: "宮崎県", decoys: ["鹿児島県", "熊本県", "大分県", "沖縄県", "高知県"] },
+            { type: "これらが有名なのは何県？", q: "さつまいも、黒豚、桜島大根", a: "鹿児島県", decoys: ["宮崎県", "熊本県", "沖縄県", "長崎県", "徳島県"] },
+            { type: "これらが有名なのは何県？", q: "パイナップル、ゴーヤ、さとうきび", a: "沖縄県", decoys: ["鹿児島県", "宮崎県", "熊本県", "長崎県", "東京都"] }
+        ];
+
+        function generateProblem() {
+            if (deck.length === 0) {
+                deck = [...questionBank];
+                deck.sort(() => Math.random() - 0.5);
+            }
+            currentQ = deck.pop();
+            document.getElementById('question-type').textContent = currentQ.type;
+            document.getElementById('question-text').textContent = currentQ.q;
+            makeChoices();
+        }
+
+        function makeChoices() {
+            let choices = [currentQ.a];
+            if (currentQ.decoys) { currentQ.decoys.forEach(d => { if (choices.length < 6) choices.push(d); }); }
+            
+            // 万が一ダミーが足りない場合は他の正解からランダムに補充（今回は5つ完備なので不要ですが安全装置として）
+            while(choices.length < 6) {
+                let randomItem = questionBank[Math.floor(Math.random() * questionBank.length)];
+                if(!choices.includes(randomItem.a)) choices.push(randomItem.a);
+            }
+            
+            const grid = document.getElementById('choices-grid');
+            grid.innerHTML = '';
+            choices.sort(() => Math.random() - 0.5).forEach(choiceText => {
+                const btn = document.createElement('button');
+                btn.className = 'choice-btn';
+                btn.textContent = choiceText;
+                btn.onclick = () => checkAnswer(choiceText, btn);
+                grid.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selected, btn) {
+            if (!gameActive || btn.classList.contains('wrong')) return;
+            if (selected === currentQ.a) {
+                score++;
+                playTone(660, 'sine', 0.1, 0.1); setTimeout(() => playTone(880, 'sine', 0.2, 0.1), 80);
+                document.getElementById('correct-count').textContent = score;
+                document.getElementById('feedback').textContent = "ナイス！からあげあげる！";
+                document.getElementById('feedback').style.color = "green";
+                generateProblem();
+            } else {
+                mistakes++;
+                playTone(150, 'sawtooth', 0.3, 0.1);
+                document.getElementById('incorrect-count').textContent = mistakes;
+                document.getElementById('feedback').textContent = "ファイト！がんばれ！";
+                document.getElementById('feedback').style.color = "red";
+                btn.classList.add('wrong');
+            }
+        }
+
+        function startGame(mins) {
+            initAudio(); document.getElementById('display-course').textContent = mins + "分コース";
+            initialTime = mins * 60; timeLeft = initialTime;
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('game-container').style.display = 'block';
+            gameActive = true; score = 0; mistakes = 0;
+            document.getElementById('correct-count').textContent = "0"; document.getElementById('incorrect-count').textContent = "0";
+            document.getElementById('feedback').textContent = "";
+            deck = []; generateProblem();
+            if (timerId) clearInterval(timerId);
+            timerId = setInterval(() => {
+                timeLeft--;
+                let m = Math.floor(timeLeft / 60), s = timeLeft % 60;
+                document.getElementById('timer').textContent = `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+                if (timeLeft <= 0) endGame();
+            }, 1000);
+        }
+
+        function endGame() {
+            gameActive = false; clearInterval(timerId); playClappers();
+            document.getElementById('game-container').style.display = 'none';
+            document.getElementById('result-screen').style.display = 'flex';
+            const today = new Date();
+            const dateStr = `${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日`;
+            document.getElementById('result-date').textContent = dateStr;
+            document.getElementById('final-stats').textContent = `正解: ${score}問 / ミス: ${mistakes}回`;
+            const accuracy = score / (score + mistakes || 1); let comment = "";
+            if (accuracy >= 0.95 && score >= 20) comment = "【特産品マスター】<br>すばらしい！もう日本中の美味しいものを知り尽くしているね！";
+            else if (score >= 20) comment = "【スピードグルメ】<br>すごい速さ！その調子でどんどん覚えよう！";
+            else if (accuracy >= 0.9) comment = "【正確無比】<br>ミスがとても少ないね。似ている特産品のひっかけに騙されない証拠だよ！";
+            else if (mistakes > 10) comment = "【不屈の心】<br>何度も間違えてもあきらめなかったね。間違えた県は地図帳で確認だ！";
+            else comment = "【ナイスチャレンジ！】<br>修行おつかれさま！次はひっかけ問題に気をつけて、もっと高みを目指そう！";
+            document.getElementById('result-comment').innerHTML = comment;
+        }
+    </script>
+</body>
+</html>
